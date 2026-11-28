@@ -33,23 +33,26 @@ class EngineLLM:
         self.link = link or EngineLink()
         self.model = model or os.environ.get("FUSION_OS_ENGINE_MODEL", "")
 
+    def _model(self) -> str:
+        """FUSION_OS_ENGINE_MODEL, else the engine's default, else a model it already has loaded, else the first."""
+        if self.model:
+            return self.model
+        models = self.link.models()
+        if not models:
+            raise EngineUnavailable("engine has no models")
+        for key in ("default", "loaded"):
+            for m in models:
+                if m.get(key):
+                    return m["id"]
+        return models[0]["id"]
+
     def complete(self, system: str, prompt: str, max_tokens: int = 2000) -> str:
-        model = self.model
-        if not model:
-            models = self.link.models()
-            if not models:
-                raise EngineUnavailable("engine has no models loaded")
-            model = models[0]["id"]
+        model = self._model()
         return self.link.chat(model, [{"role": "system", "content": system}, {"role": "user", "content": prompt}],
                               max_tokens=max_tokens)
 
     def chat(self, system: str, messages: list[dict], max_tokens: int = 2000) -> str:
-        model = self.model
-        if not model:
-            models = self.link.models()
-            if not models:
-                raise EngineUnavailable("engine has no models loaded")
-            model = models[0]["id"]
+        model = self._model()
         return self.link.chat(model, [{"role": "system", "content": system}, *messages], max_tokens=max_tokens)
 
 

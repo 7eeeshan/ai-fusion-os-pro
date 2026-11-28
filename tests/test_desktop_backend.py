@@ -144,3 +144,38 @@ def test_desktop_backend_end_to_end(tmp_path):
     finally:
         if p.poll() is None:
             p.kill()
+
+
+def test_engine_error_message_reaches_the_person_and_model_choice():
+    import httpx
+    from fusion_os.engine_link import EngineLink, EngineUnavailable
+    from fusion_os.llm import EngineLLM
+
+    seen = {}
+
+    def handler(req: httpx.Request):
+        if req.url.path == "/v1/models":
+            return httpx.Response(200, json={"data": [
+                {"id": "llamacpp/big-70b"}, {"id": "llamacpp/qwen2.5-7b", "loaded": True},
+                {"id": "llamacpp/other"}]})
+        seen["model"] = __import__("json").loads(req.content)["model"]
+        return httpx.Response(502, json={"error": {"message": "llama-server exited with code 3 while loading qwen. "
+                                                              "Its last output: out of memory", "type": "engine_error"}})
+
+    link = EngineLink("http://e", token="t", client=httpx.Client(transport=httpx.MockTransport(handler)))
+    try:
+        EngineLLM(link).complete("s", "hi")
+        raise AssertionError("should fail")
+    except EngineUnavailable as e:
+        assert "502" in str(e) and "out of memory" in str(e)
+    assert seen["model"] == "llamacpp/qwen2.5-7b"  # the loaded one, not the first listed
+
+    def handler2(req):
+        if req.url.path == "/v1/models":
+            return httpx.Response(200, json={"data": [{"id": "a/x", "loaded": True}, {"id": "a/y", "default": True}]})
+        seen["model"] = __import__("json").loads(req.content)["model"]
+        return httpx.Response(200, json={"choices": [{"message": {"content": "ok"}}]})
+
+    link2 = EngineLink("http://e", token="t", client=httpx.Client(transport=httpx.MockTransport(handler2)))
+    assert EngineLLM(link2).complete("s", "hi") == "ok" and seen["model"] == "a/y"
+    assert EngineLLM(link2, model="a/z").complete("s", "hi") == "ok" and seen["model"] == "a/z"

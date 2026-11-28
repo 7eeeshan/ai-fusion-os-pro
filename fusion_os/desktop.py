@@ -36,7 +36,7 @@ DEFAULTS = {
     "FUSION_OS_SCHEDULER": "1",
     "FUSION_OS_LOCATION": "local",
     "FUSION_OS_CAPABILITIES": "local-engine",
-    "FUSION_OS_LLM_ORDER": "engine,queue,anthropic",
+    "FUSION_OS_LLM_ORDER": "engine,anthropic",  # the queue would only reach this same PC's engine again
 }
 ENV_TEMPLATE = """# AI Fusion OS Pro desktop settings. One KEY=VALUE per line; restart the app after editing.
 # Only FUSION_OS_* keys and the keys below are read. Leave a value empty to use the default.
@@ -44,7 +44,7 @@ ENV_TEMPLATE = """# AI Fusion OS Pro desktop settings. One KEY=VALUE per line; r
 # BRAVE_API_KEY=
 # AFE_URL=http://127.0.0.1:8765
 # FUSION_OS_ENGINE_MODEL=
-# FUSION_OS_LLM_ORDER=engine,queue,anthropic
+# FUSION_OS_LLM_ORDER=engine,anthropic
 # FUSION_OS_WORKSPACE=
 # FUSION_OS_SANDBOX=auto        (auto: Docker when running, otherwise process isolation; docker: Docker only)
 # FUSION_OS_PROCESS_EXEC=0      (1 lets raw agent commands use process isolation; weaker than Docker)

@@ -472,6 +472,8 @@ def create_app(controller: Optional[SecurityController] = None, sandbox: Optiona
         "health.heal": lambda p: health.heal(),
         "health.check": lambda p: health.check()["ok"],
         "backup.create": lambda p: backups.create(p.get("label", "scheduled"), "scheduler"),
+        # A node that says it has the local engine answers model calls from it (the desktop app is such a node).
+        "llm.complete": lambda p: EngineLLM(eng).complete(p["system"], p["prompt"], int(p.get("max_tokens", 2000))),
     }
     app.state.queue = queue
     app.state.handlers = handlers
